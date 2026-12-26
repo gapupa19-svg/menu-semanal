@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menú semanal</title>
+<meta name="claude:search" content="Planificador de menú semanal sin gluten y alto en proteína. Genera siete días variados de desayuno, comida, merienda y cena, con gramos de cada ingrediente, kcal y proteína por comida, y descuenta las kcal y la proteína que quedan al marcar cada comida como hecha, añade un batido de proteínas y permite cambiar platos, fijarlos y sacar la lista de la compra, que se descarga en PDF junto con el menú. Colores de berenjena y limón. Meal planner, dieta, recetas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0a18);--ink:light-dark(#2a0c24,#fbeef7);--soft:light-dark(#6d5067,#cbb0c4);--line:light-dark(#e6d9e3,#47263f);--card:light-dark(#fbf4f9,#2a1225);--deep:#45123a;--lemon:#ffdf3d;--hot:light-dark(#c4232f,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;font-weight:600}
+button.go{background:var(--lemon);color:#2a0c24;border-color:var(--lemon)}
+input,select{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-size:16px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.w{max-width:1100px;margin:auto;padding-inline:16px}
+small,.s{font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--deep);color:#fff;padding:20px 0 16px}
+header h1{font-size:32px}
+header p{margin:4px 0 14px;color:#ecd3e5}
+nav{display:flex;gap:6px}
+nav button{flex:1;background:transparent;border-color:#8a5a7e;color:#fff;padding-inline:6px}
+nav [aria-pressed=true]{background:#fff;color:#45123a;border-color:#fff}
+.acts{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.acts .go{flex:1 1 180px}.acts button:not(.go){background:transparent;color:#fff;border-color:#8a5a7e}
+.acts button:disabled{opacity:.45;cursor:default}
+</style>
+<header><div class="w">
+<h1>Menú semanal</h1>
+<p>Sin gluten y alto en proteína. Pesos en crudo.</p>
+<div class="acts"><button class="go" id="gen">Generar semana nueva</button><button id="undo" disabled>Deshacer</button></div>
+<nav aria-label="Vistas"><button data-v="dia">Día</button><button data-v="sem">Semana</button><button data-v="com">Compra</button><button data-v="aj">Ajustes</button></nav>
+</div></header>
+<style>
+main{padding-block:16px 48px}
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:16px}
+#days button{padding:6px 0;line-height:1.2}
+#days [aria-pressed=true]{background:var(--lemon);color:#2a0c24;border-color:var(--lemon)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dh h2{font-size:28px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:light-dark(#8c1d6d,#ffdf3d)}
+#meals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px}
+.m{background:var(--card);border-radius:16px;padding:16px;display:flex;flex-direction:column}
+.m h3{font-size:21px;margin:2px 0 6px}
+.n{display:flex;gap:18px;font:700 20px Gabarito,sans-serif}.n span{font:500 14px Figtree,sans-serif;color:var(--soft)}
+.m ul{list-style:none;margin:10px 0;padding:0}
+.m li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line)}
+.m li b{white-space:nowrap}
+.m p{margin:0 0 12px}
+.did{width:100%;margin:auto 0 8px}.did[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.m.ok ul,.m.ok p{opacity:.55}
+#cnt{position:sticky;top:0;z-index:2;background:var(--lemon);color:#2a0c24;border-radius:14px;padding:12px 16px;margin:12px 0}
+#cnt>div{display:grid;grid-template-columns:1fr 1fr;gap:16px}#cnt b{display:block;font:700 32px/1.1 Gabarito,sans-serif}#cnt .s{color:#5a3a50}
+#cnt .bar{background:#2a0c2426;margin-top:6px;height:8px}#cnt .bar i{background:#45123a}
+.bt{display:flex;gap:8px}.bt button{flex:1;padding-inline:6px}
+.bt [aria-pressed=true]{background:var(--deep);color:#fff}
+</style>
+<main class="w">
+<section id="dia"><div id="days"></div><div id="dayhead"></div><div id="cnt" role="status"></div><p class="s" id="plan"></p><div id="meals"></div></section>
+<style>
+.d{border-top:2px solid var(--ink);padding:12px 0 18px}
+.d>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.d h2{font-size:22px}
+.row{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0;font-weight:500}
+.row span:last-child{flex:none;white-space:nowrap;color:var(--soft);font-size:14px;padding-top:2px}
+#avg{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:18px}#avg b{display:block;font:700 30px/1.1 Gabarito,sans-serif}
+</style>
+<section id="sem" hidden><div id="avg"></div><div id="week"></div></section>
+<style>
+#com label{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--line)}
+#com label b{margin-left:auto;text-align:right}
+#com .bt button{white-space:nowrap;flex:none;padding-inline:14px}
+#com input{width:22px;min-height:22px;height:22px;accent-color:#8c1d6d;flex:none}
+#com label:has(:checked) span{text-decoration:line-through;color:var(--soft)}
+#list{columns:2 340px;column-gap:36px}#list div{break-inside:avoid;margin-bottom:22px}#list h3{font-size:20px;margin-bottom:6px}
+</style>
+<section id="com" hidden><div class="dh"><h2>Lista de la compra</h2><div class="bt"><button class="go" id="pdfd">Descargar PDF</button><button id="copy">Copiar lista</button></div></div><p class="s" id="pdfm" role="status">El PDF lleva esta lista con casillas y el menú de los siete días con sus gramos.</p><p class="s">Total de la semana, en peso comestible y en crudo: compra algo más de lo que se pela o se limpia.</p><div id="list"></div></section>
+<style>
+#aj{display:grid;gap:24px;max-width:680px}#aj h2{font-size:22px;margin-bottom:8px}
+.sw{display:flex;gap:12px;align-items:flex-start;padding:8px 0}.sw input{width:24px;min-height:24px;height:24px;flex:none;accent-color:#8c1d6d}
+.g{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}.g input{width:100%}
+#aj p{margin:0 0 10px}
+</style>
+<section id="aj" hidden>
+<div><h2>Raciones</h2>
+<label class="sw"><input type="checkbox" id="adj"><span><b>Ajustar los hidratos al objetivo del día</b><br><span class="s">Sube o baja avena, pan, arroz, pasta y patata (entre ×0,6 y ×1,5). La proteína no se toca.</span></span></label>
+<label class="sw"><input type="checkbox" id="shk"><span><b>Incluir el batido todos los días</b><br><span class="s">250 kcal y 60 g de proteína. También puedes ponerlo o quitarlo en cada día. Con esto activo no se proponen meriendas con proteína en polvo.</span></span></label></div>
+<div><h2>Objetivos</h2><div class="g"><b>Tipo de día</b><b>kcal</b><b>Proteína (g)</b></div><div id="goals"></div></div>
+<div><h2>Menú original</h2><p class="s">Recupera la semana de tu PDF, con sus gramos y repeticiones. Donde decía «fruta» o «verduras» hay una concreta con su cantidad, y algún plato lleva un pequeño añadido.</p><button id="pdf">Cargar el menú del PDF</button></div>
+<div><h2>De dónde salen los números</h2><p>Kcal y proteína se calculan ingrediente a ingrediente con valores aproximados de tablas de composición, en crudo. Por eso no coinciden con los del PDF, que usa para el pollo un valor de peso cocinado. La etiqueta de tu marca manda.</p><p><b>SG</b> señala lo que debe llevar certificación sin gluten o etiqueta revisada: avena, pan, pasta, tortitas, proteína en polvo, fiambre, salsas, y legumbre o quinoa.</p></div>
+</section>
+<p class="s" id="st" role="status"></p>
+</main>
+<style>
+dialog{width:min(640px,100%);max-width:100%;height:92dvh;max-height:92dvh;margin:auto auto 0;border:0;border-radius:20px 20px 0 0;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#1b0a18b0}
+.top{position:sticky;top:0;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--line);z-index:1}
+.top .dh{flex-wrap:nowrap;margin-bottom:10px}.top h2{font-size:22px}
+#q{width:100%}
+#fl{display:flex;gap:6px;overflow-x:auto;padding-top:10px}#fl button{flex:none;padding:6px 12px}
+#fl [aria-pressed=true]{background:var(--deep);color:#fff}
+#body{padding:0 16px 32px}
+.o{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;font-weight:400}
+.o b{font-size:17px}.o i{font-style:normal;font-weight:600;display:block}
+.e{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.e span:last-child{white-space:nowrap}.e input{width:88px;text-align:right}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><div class="top"><div class="dh"><h2 id="dt"></h2><button id="x">Cerrar</button></div><div id="tools"><input id="q" type="search" placeholder="Buscar plato o ingrediente" aria-label="Buscar plato o ingrediente"><div id="fl"></div></div></div><div id="body"></div></dialog>
+<script>
+{
+// clave: nombre|kcal|P|HC|G por 100 g|sección|g por unidad|unidad|SG
+const FT=`avena:Avena|370|13|59|7|Despensa|||1
+whey:Proteína en polvo|380|78|6|5|Despensa|||1
+pan:Pan sin gluten|250|4|48|4|Despensa|||1
+tortita:Tortitas de arroz|385|8|81|3|Despensa|8|ud|1
+maiztort:Tortillas de maíz|220|5.5|43|3|Despensa|25|ud|1
+arroz:Arroz|355|7|78|.7|Despensa
+pasta:Pasta sin gluten|355|7|77|1.5|Despensa|||1
+pastalen:Pasta de lentejas|340|25|50|2|Despensa|||1
+fideos:Fideos de arroz|360|7|80|.6|Despensa|||1
+quinoa:Quinoa|368|14|57|6|Despensa|||1
+garbanzos:Garbanzos cocidos|125|7|17|2.5|Despensa|||1
+lentejas:Lentejas cocidas|100|8|14|.5|Despensa|||1
+alubias:Alubias cocidas|100|7|14|.5|Despensa|||1
+soja:Soja texturizada|335|50|20|2|Despensa|||1
+atunlata:Atún al natural escurrido|110|25|0|1|Despensa|52|lata
+aove:AOVE|900|0|0|100|Despensa|10|cda
+nueces:Nueces|655|15|7|65|Despensa
+almendras:Almendras|600|21|9|50|Despensa
+cacahuete:Crema de cacahuete|610|26|13|50|Despensa|||1
+chia:Semillas de chía|440|17|8|31|Despensa
+cacao:Cacao puro en polvo|350|22|14|21|Despensa|||1
+choco:Chocolate 85 %|600|10|22|50|Despensa|||1
+tamari:Tamari (soja sin trigo)|60|10|6|0|Despensa|||1
+tomatetrit:Tomate triturado|28|1.4|4.5|.2|Despensa
+chai:Té chai (infusión)|1|0|0|0|Despensa|||1
+pollo:Pechuga de pollo|110|23.5|0|1.7|Carne y pescado
+pavo:Pechuga de pavo|107|23.5|0|1.2|Carne y pescado
+fiambre:Pechuga de pavo en lonchas|95|19|1.5|1.5|Carne y pescado|||1
+ternera:Ternera magra|125|21.5|0|4.3|Carne y pescado
+picada:Ternera picada (5 % grasa)|130|21|0|5.2|Carne y pescado|||1
+cerdo:Solomillo de cerdo|120|21.5|0|3.8|Carne y pescado
+jamon:Jamón serrano|230|31|.5|12|Carne y pescado
+merluza:Merluza|75|16.5|0|1|Carne y pescado
+bacalao:Bacalao fresco|80|18|0|.7|Carne y pescado
+salmon:Salmón|200|20|0|13.4|Carne y pescado
+lubina:Lubina|125|19|0|5.3|Carne y pescado
+atun:Atún fresco|140|23.5|0|5|Carne y pescado
+sepia:Sepia|79|16|.8|1|Carne y pescado
+gambas:Gambas peladas|85|19|.5|.8|Carne y pescado
+huevo:Huevos|143|12.6|.7|9.5|Huevos y lácteos|55|ud
+claras:Claras|50|10.5|.7|.1|Huevos y lácteos
+skyr:Skyr natural|62|10.5|4|.2|Huevos y lácteos|||1
+yogur:Yogur natural|60|4|5|3.2|Huevos y lácteos
+batido:Queso fresco batido 0 %|46|8|3.5|.1|Huevos y lácteos
+cottage:Queso cottage|90|12|3|3|Huevos y lácteos
+burgos:Queso de Burgos ligero|90|13|4|2.5|Huevos y lácteos
+mozza:Mozzarella ligera|165|20|1.5|9|Huevos y lácteos
+leche:Leche semidesnatada|47|3.3|4.8|1.6|Huevos y lácteos
+tofu:Tofu firme|130|14|2|8|Huevos y lácteos|||1
+hummus:Hummus|240|7|12|17|Huevos y lácteos|||1
+platano:Plátano|89|1.1|20.5|.3|Fruta y verdura|120|ud
+manzana:Manzana|52|.3|11.4|.2|Fruta y verdura|180|ud
+pera:Pera|57|.4|12|.1|Fruta y verdura|170|ud
+naranja:Naranja|47|.9|9.4|.1|Fruta y verdura|180|ud
+mandarina:Mandarina|53|.8|11.5|.3|Fruta y verdura|80|ud
+kiwi:Kiwi|61|1.1|11.7|.5|Fruta y verdura|80|ud
+fresas:Fresas|32|.7|5.7|.3|Fruta y verdura
+arandanos:Arándanos|57|.7|12|.3|Fruta y verdura
+pina:Piña|50|.5|11.7|.1|Fruta y verdura
+aguacate:Aguacate|160|2|2|15|Fruta y verdura
+patata:Patata|77|2|15.5|.1|Fruta y verdura
+boniato:Boniato|86|1.6|17|.1|Fruta y verdura
+brocoli:Brócoli|34|2.8|4|.4|Fruta y verdura
+calabacin:Calabacín|17|1.2|2.2|.3|Fruta y verdura
+pimiento:Pimiento|28|1|5|.3|Fruta y verdura
+cebolla:Cebolla|40|1.1|8|.1|Fruta y verdura
+tomate:Tomate|18|.9|3.5|.2|Fruta y verdura
+espinacas:Espinacas|23|2.9|1.5|.4|Fruta y verdura
+lechuga:Lechuga|15|1.4|1.5|.2|Fruta y verdura
+zanahoria:Zanahoria|38|.9|7.3|.2|Fruta y verdura
+judias:Judías verdes|31|1.8|4|.2|Fruta y verdura
+champi:Champiñones|24|3|1.5|.3|Fruta y verdura
+esparragos:Espárragos verdes|20|2.2|2|.1|Fruta y verdura
+pepino:Pepino|14|.7|2.3|.1|Fruta y verdura
+berenjena:Berenjena|25|1|3.2|.2|Fruta y verdura
+coliflor:Coliflor|25|1.9|3|.3|Fruta y verdura
+calabaza:Calabaza|26|1|5|.1|Fruta y verdura
+guisantes:Guisantes|80|5.5|10|.5|Fruta y verdura
+maiz:Maíz dulce|85|3|16|1.2|Fruta y verdura`;
+const F={};FT.split('\n').forEach(l=>{const[k,r]=l.split(/:(.*)/s),a=r.split('|');F[k]={n:a[0],v:a.slice(1,5).map(Number),s:a[5],u:+a[6]||0,un:a[7],sg:!!a[8]}});
+const CARB=new Set('avena pan tortita maiztort arroz pasta pastalen fideos quinoa patata boniato'.split(' '));
+const MEAT=/pollo|pavo|fiambre|ternera|picada|cerdo|jamon|merluza|bacalao|salmon|lubina|atun|sepia|gambas/;
+// id|nombre|tipo|ingredientes en gramos|preparación
+const DT=`d1|Avena con proteína y plátano|lacteo|avena60 whey30 platano100|Cuece la avena con agua y añade la proteína fuera del fuego.
+d2|Huevos revueltos con pan y naranja|huevo|huevo110 claras200 pan60 naranja180|Revuelve los huevos y las claras en sartén antiadherente.
+d3|Skyr con avena y arándanos|lacteo|skyr250 avena40 arandanos150|Mezcla y sirve.
+d4|Tostadas de pavo y tomate|pavo|pan80 fiambre100 tomate100 aove5 kiwi160|Tuesta el pan y monta encima tomate, aceite y pavo.
+d5|Tostadas de jamón serrano y tomate|cerdo|pan80 jamon50 tomate100 aove5 batido150|Pan tostado con tomate y jamón; el queso batido, aparte.
+d6|Tortitas de avena y claras|huevo|avena60 claras200 huevo55 fresas150|Tritura avena, huevo y claras y haz tortitas en la sartén.
+d7|Queso batido con avena, manzana y nueces|lacteo|batido300 avena45 manzana180 nueces10|Trocea la manzana y mezcla.
+d8|Tostadas de aguacate y huevo|huevo|pan70 aguacate50 huevo110 claras100|Aguacate chafado en el pan y huevos a la plancha.
+d9|Avena reposada con chía y frutos rojos|lacteo|avena50 skyr200 leche100 chia10 fresas100|Déjalo la noche anterior en la nevera.
+d10|Tostadas de atún y tomate|pescado|pan80 atunlata104 tomate120 aove5 mandarina160|Atún escurrido sobre el pan con tomate.
+d11|Cottage con piña y tortitas de arroz|lacteo|cottage200 pina150 tortita32 almendras10|Reparte el cottage sobre las tortitas.
+d12|Tortilla francesa de espinacas con pan|huevo|huevo110 claras150 espinacas80 pan70 aove5|Saltea las espinacas y cuaja la tortilla.
+d13|Gachas de cacao y pera|lacteo|avena50 leche200 whey25 cacao8 pera170|Cuece la avena con la leche; cacao y proteína al final.
+d14|Tostadas de queso de Burgos y kiwi|lacteo|pan80 burgos150 tomate80 aove5 kiwi160|Queso en láminas sobre el pan con tomate.
+d15|Solo té chai|lacteo|chai250|Infusión sin leche ni azúcar.
+c1|Pollo con arroz y brócoli|pollo|pollo180 arroz90 brocoli200 aove10|Pollo a la plancha, arroz cocido y brócoli al vapor.
+c2|Pasta con pollo y calabacín|pollo|pasta80 pollo180 calabacin150 tomatetrit100 aove5|Saltea pollo y calabacín, añade tomate y mezcla con la pasta.
+c3|Ternera con patata y pimientos|ternera|ternera150 patata250 pimiento150 aove10|Patata cocida o al horno y ternera a la plancha.
+c4|Lentejas con verduras y huevo|legumbre|lentejas300 arroz40 zanahoria80 cebolla60 huevo110 aove5|Calienta las lentejas con el sofrito y añade el huevo cocido.
+c5|Arroz con sepia y gambas|marisco|arroz90 sepia130 gambas100 tomatetrit80 pimiento80 aove10|Sofríe, añade el arroz y cuece con agua o caldo sin gluten.
+c6|Salmón con quinoa y espárragos|pescado|salmon150 quinoa70 esparragos150 aove5|Salmón y espárragos a la plancha con quinoa cocida.
+c7|Pavo al horno con boniato|pavo|pavo200 boniato300 judias150 aove10|Todo al horno; las judías, al vapor.
+c8|Garbanzos con espinacas y bacalao|legumbre|garbanzos220 bacalao150 espinacas150 cebolla60 aove10|Sofríe la cebolla y guisa todo 10 minutos.
+c9|Boloñesa de ternera|ternera|pasta80 picada150 tomatetrit150 cebolla60 zanahoria60 aove5|Dora la carne, cuece con el tomate y sirve con la pasta.
+c10|Solomillo de cerdo con arroz y judías|cerdo|cerdo170 arroz80 judias200 aove10|Medallones a la plancha con arroz y judías.
+c11|Ensalada de arroz, atún y maíz|pescado|arroz80 atunlata156 maiz60 tomate120 pepino100 aove10|Arroz cocido frío y todo mezclado.
+c12|Pasta de lentejas con tomate y mozzarella|legumbre|pastalen100 tomatetrit150 mozza70 champi150 aove5|Saltea los champiñones con el tomate y mezcla.
+c13|Salteado de tofu con fideos de arroz|tofu|tofu200 fideos70 brocoli150 zanahoria60 tamari15 aove5|Dora el tofu y saltea con las verduras y los fideos.
+c14|Tacos de pavo y alubias|pavo|maiztort100 pavo160 alubias100 pimiento100 tomate80 aguacate40|Saltea el pavo con pimiento y rellena las tortillas.
+c15|Quinoa con pollo, tomate y aguacate|pollo|quinoa80 pollo170 tomate120 pepino100 aguacate50|Bol templado o frío.
+c16|Chili de alubias y soja|legumbre|alubias200 soja45 tomatetrit150 pimiento80 arroz50 aove5|Hidrata la soja, sofríe y cuece 15 minutos con el tomate.
+m1|Tortitas de arroz con pavo|pavo|tortita32 fiambre80 mandarina80|Pavo sobre las tortitas.
+m2|Yogur con manzana y nueces|lacteo|yogur200 manzana180 nueces15|Mezcla y sirve.
+m3|Batido de proteína y plátano|lacteo|whey30 platano120|Bate con agua y hielo.
+m4|Tortitas de arroz con atún|pescado|tortita32 atunlata52 tomate80 naranja180|Atún y tomate sobre las tortitas.
+m5|Skyr con fresas y almendras|lacteo|skyr200 fresas150 almendras12|Mezcla y sirve.
+m6|Queso batido con cacao y plátano|lacteo|batido250 cacao8 platano100|Mezcla el cacao con el queso y añade el plátano.
+m7|Cottage con pera|lacteo|cottage180 pera170|Pera en trozos por encima.
+m8|Hummus con zanahoria y huevo|legumbre|hummus50 zanahoria120 huevo55|Bastones de zanahoria y un huevo cocido.
+m9|Manzana con crema de cacahuete y skyr|lacteo|manzana180 cacahuete12 skyr125|Manzana en gajos para mojar.
+m10|Bocadito de jamón serrano|cerdo|pan45 jamon35 tomate60|Pan tostado con tomate y jamón.
+m11|Queso de Burgos con tomate y tortitas|lacteo|burgos150 tomate120 tortita24|Aliña con orégano.
+m12|Skyr con chocolate y mandarina|lacteo|skyr200 choco12 mandarina160|Ralla el chocolate por encima.
+m13|Huevos cocidos y kiwi|huevo|huevo110 kiwi160|Cuece los huevos 10 minutos.
+m14|Rollitos de pavo y aguacate|pavo|fiambre100 aguacate40 pina120|Enrolla el aguacate en el pavo.
+n1|Merluza con patata y judías|pescado|merluza180 patata200 judias200 aove10|Merluza al vapor o al horno con patata cocida.
+n2|Ternera a la plancha con calabacín y patata|ternera|ternera150 calabacin200 patata200 aove5|Todo a la plancha; la patata, al microondas.
+n3|Tortilla con ensalada y aguacate|huevo|huevo110 claras200 lechuga80 tomate100 aguacate50 pan60|Tortilla francesa y ensalada.
+n4|Salmón al horno con brócoli|pescado|salmon160 brocoli200 patata150|Horno a 200 °C, unos 12 minutos.
+n5|Pollo al horno con verduras|pollo|pollo180 pimiento100 cebolla80 patata200 aove8|Bandeja única al horno.
+n6|Revuelto de gambas y espárragos|marisco|gambas130 huevo110 claras100 esparragos150 pan60 aove5|Saltea gambas y espárragos y cuaja el huevo.
+n7|Bacalao con tomate y arroz|pescado|bacalao200 tomatetrit150 cebolla60 arroz50 aove8|Guisa el bacalao en el tomate 8 minutos.
+n8|Hamburguesa de ternera con ensalada|ternera|picada150 pan60 lechuga80 tomate100 pepino80 aove5|A la plancha, con el pan tostado.
+n9|Crema de calabaza y pavo a la plancha|pavo|calabaza300 patata120 pavo180 aove10|Cuece y tritura la calabaza con la patata.
+n10|Tofu con verduras y arroz|tofu|tofu200 pimiento100 calabacin150 arroz50 tamari15|Dora el tofu y añade las verduras.
+n11|Lubina con champiñones y patata|pescado|lubina180 champi200 patata200 aove5|Lubina a la espalda y guarnición salteada.
+n12|Ensalada de garbanzos, atún y huevo|legumbre|garbanzos150 atunlata104 huevo55 tomate120 pepino100 aove8|Mezcla en frío.
+n13|Solomillo de cerdo con coliflor y boniato|cerdo|cerdo160 coliflor250 boniato180 aove8|Coliflor y boniato al horno.
+n14|Berenjena rellena de soja y mozzarella|legumbre|berenjena300 soja40 tomatetrit120 mozza60 pan40 aove5|Hidrata la soja, rellena y gratina.
+n15|Atún a la plancha con ensalada|pescado|atun170 lechuga100 tomate120 maiz60 pan50 aove8|Vuelta y vuelta, bien frío de origen o previamente congelado.
+n16|Sepia a la plancha con patata y guisantes|marisco|sepia220 patata180 guisantes80 aove10|Sepia muy caliente, 3 minutos por lado.`;
+const D={},P={d:[],c:[],m:[],n:[]};
+DT.split('\n').forEach(l=>{const[id,n,t,i,p]=l.split('|'),ing=[...i.matchAll(/([a-z]+)(\d+)/g)].map(x=>[x[1],+x[2]]);D[id]={id,n,t,ing,p,veg:!ing.some(x=>MEAT.test(x[0]))};P[id[0]].push(id)});
+const SL=['d','c','m','n'],SN={d:'Desayuno',c:'Comida',m:'Merienda',n:'Cena'},DN=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],TY={f:'Fuerza',k:'Cardio',r:'Descanso'};
+const SH=[250,60];
+const pad=n=>String(n).padStart(2,'0');
+const wk=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+// Lo marcado como hecho vale solo para la semana natural en curso y guarda los gramos comidos
+const done=s=>s.dw===wk()&&s.done||{};
+const has=(d,s=S)=>s.sk?.[d]??s.shk;
+const mac=ing=>ing.reduce((a,[k,g])=>a.map((x,i)=>x+F[k].v[i]*g/100),[0,0,0,0]);
+const fmt=n=>Math.round(n).toLocaleString('es-ES',{useGrouping:'always'});
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let S={v:1,ts:0,adj:true,shk:true,goal:{f:[2200,155],k:[2050,150],r:[1850,150]},type:['f','f','k','f','f','k','r'],w:null,prev:[],lock:{},ov:{},buy:{}};
+let day=(new Date().getDay()+6)%7,view='dia',hist=[],cur=null,filt='Todos';
+const cat=t=>t==='marisco'?'pescado':t==='cerdo'?'ternera':t;
+// Gramos reales de un día: hidratos escalados al objetivo, salvo lo editado a mano
+function grams(w,d,s=S){
+  const dn=done(s),ms=SL.map(k=>{const o=dn[k+d]||s.ov[k+d];return D[w[k][d]].ing.map(([f,g])=>[f,o&&f in o?o[f]:g,!!(o&&f in o)])});
+  if(!s.adj)return ms;
+  let fix=has(d,s)?SH[0]:0,car=0;
+  ms.flat().forEach(([f,g,e])=>{const x=F[f].v[0]*g/100;CARB.has(f)&&!e?car+=x:fix+=x});
+  const r=car?Math.min(1.5,Math.max(.6,(s.goal[s.type[d]][0]-fix)/car)):1;
+  return ms.map(m=>m.map(([f,g,e])=>{if(!CARB.has(f)||e)return[f,g,e];const u=F[f].u||5;return[f,Math.max(u,Math.round(g*r/u)*u),e]}));
+}
+const total=(ms,d)=>{const t=mac(ms.flat());if(has(d)){t[0]+=SH[0];t[1]+=SH[1]}return t};
+function cost(w){
+  let c=0;const n={};
+  for(let d=0;d<7;d++){
+    const a=cat(D[w.c[d]].t),b=cat(D[w.n[d]].t);n[a]=(n[a]||0)+1;n[b]=(n[b]||0)+1;
+    if(a===b)c+=12;
+    if(d&&(cat(D[w.n[d-1]].t)===a))c+=3;
+    const gs=grams(w,d),t=total(gs,d),g=S.goal[S.type[d]];
+    c+=Math.max(0,g[1]-t[1])*.6+Math.max(0,Math.abs(t[0]-g[0])-60)*.03;
+    const cs=[w.c[d],w.n[d]].map(i=>D[i].ing.find(x=>CARB.has(x[0]))?.[0]);if(cs[0]&&cs[0]===cs[1])c+=2;
+  }
+  for(const k in n)if(k!=='pescado')c+=Math.max(0,n[k]-3)*5;
+  c+=Math.max(0,3-(n.pescado||0))*8+Math.max(0,(n.pescado||0)-5)*5+Math.max(0,2-(n.legumbre||0))*8;
+  SL.forEach(k=>w[k].forEach(i=>{if(S.prev.includes(i))c+=4}));
+  return c;
+}
+const pool=k=>P[k].filter(i=>i!=='d15'&&!(k==='m'&&S.shk&&D[i].ing.some(x=>x[0]==='whey')));
+function build(R=Math.random){
+  const w={},free=[];
+  SL.forEach(k=>{
+    w[k]=Array(7);for(let d=0;d<7;d++)if(S.w&&S.lock[k+d])w[k][d]=S.w[k][d];
+    const p=pool(k).filter(i=>!w[k].includes(i)).map(i=>[R(),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+    for(let d=0;d<7;d++)if(!w[k][d]){w[k][d]=p.pop();free.push([k,d])}
+  });
+  let c=cost(w);
+  if(free.length)for(let i=0;i<1500;i++){
+    const[k,d]=free[R()*free.length|0],old=w[k][d],p=pool(k),nw=p[R()*p.length|0];if(nw===old)continue;
+    const j=w[k].indexOf(nw);if(j>=0&&S.lock[k+j]&&S.w)continue;
+    w[k][d]=nw;if(j>=0)w[k][j]=old;
+    const c2=cost(w);if(c2<=c)c=c2;else{w[k][d]=old;if(j>=0)w[k][j]=nw}
+  }
+  return w;
+}
+const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// Guardado: navegador y base de datos del artefacto
+const KEY='menu-semanal-v1';let ref=null,ready=false,busy=false,dirty=false;
+const valid=s=>s&&s.v===1&&s.w&&SL.every(k=>Array.isArray(s.w[k])&&s.w[k].length===7&&s.w[k].every(i=>D[i]));
+const say=t=>{$('st').textContent=t};
+async function push(){
+  if(!ref||!ready){dirty=true;return}
+  if(busy){dirty=true;return}
+  busy=true;dirty=false;
+  try{await ref.set({json:JSON.stringify(S),ts:S.ts});say('Guardado.')}catch(e){say('Guardado solo en este navegador.')}
+  busy=false;if(dirty)push();
+}
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}push();draw()}
+function change(fn){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();fn();save()}
+try{const l=JSON.parse(localStorage.getItem(KEY));if(valid(l))S=l}catch(e){}
+if(!S.w)S.w=build(seeded(26));
+
+const qty=(k,g)=>{const f=F[k];if(k==='chai')return'1 taza';if(!f.u)return fmt(g)+' g';const n=Math.round(g/f.u*2)/2;return`${fmt(g)} g · ${String(n).replace('.',',')} ${f.un}${n>1&&f.un!=='ud'?'s':n>1?'s':''}`};
+const nums=t=>`<div class="n"><div>${fmt(t[0])} <span>kcal</span></div><div>${fmt(t[1])} g <span>proteína</span></div></div>`;
+const dob=(k,o)=>`<button class="did ${o?"":"go"}" data-ok="${k}" aria-pressed="${o}">${o?"Hecha, tocar para desmarcar":"Marcar como comida"}</button>`;
+function draw(){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  ['dia','sem','com','aj'].forEach(v=>$(v).hidden=v!==view);$('undo').disabled=!hist.length;
+  $('days').innerHTML=DN.map((n,i)=>`<button data-d="${i}" aria-label="${n}" aria-pressed="${i===day}">${'LMXJVSD'[i]}</button>`).join('');
+  const ms=grams(S.w,day),t=total(ms,day),g=S.goal[S.type[day]],dn=done(S),sh=has(day);
+  const ate=[0,0];SL.forEach((k,i)=>{if(dn[k+day]){const q=mac(ms[i]);ate[0]+=q[0];ate[1]+=q[1]}});if(sh&&dn['b'+day]){ate[0]+=SH[0];ate[1]+=SH[1]}
+  $('dayhead').innerHTML=`<div class="dh"><h2>${DN[day]}</h2><select id="ty" aria-label="Tipo de día">${Object.entries(TY).map(([k,n])=>`<option value="${k}"${S.type[day]===k?' selected':''}>${n}</option>`).join('')}</select></div>`;
+  $('cnt').innerHTML=`<div>${[0,1].map(i=>{const l=Math.round(g[i])-Math.round(ate[i]),u=i?' g':'';return`<div><b>${fmt(Math.abs(l))}${u}</b>${i?'de proteína':'kcal'} ${l<0?'de más':'por consumir'}<div class="bar"><i style="width:${Math.min(100,ate[i]/g[i]*100)}%"></i></div><span class="s">${fmt(ate[i])} de ${fmt(g[i])}${u}</span></div>`}).join('')}</div>`;
+  $('plan').textContent=`Menú completo del día: ${fmt(t[0])} kcal y ${fmt(t[1])} g de proteína${sh?', con batido':', sin batido'}.`;
+  $('meals').innerHTML=SL.map((k,i)=>{const x=D[S.w[k][day]],l=!!S.lock[k+day],o=!!dn[k+day];return`<article class="m${o?' ok':''}"><small>${SN[k]}</small><h3>${x.n}</h3>${nums(mac(ms[i]))}<ul>${ms[i].map(([f,q])=>`<li><span>${F[f].n}${F[f].sg?' <small>SG</small>':''}</span><b>${qty(f,q)}</b></li>`).join('')}</ul><p class="s">${x.p}</p>${dob(k,o)}<div class="bt"><button data-pick="${k}">Cambiar</button><button data-ed="${k}">Gramos</button><button data-lk="${k}" aria-pressed="${l}">${l?'Fijado':'Fijar'}</button></div></article>`}).join('')+`<article class="m${sh&&dn['b'+day]?' ok':''}"><small>Extra</small><h3>Batido de proteínas</h3>${nums(SH)}<p class="s" style="margin-top:10px">${sh?'Incluido en este día. Los hidratos del menú ya lo tienen en cuenta.':'No está incluido en este día.'}</p>${sh?dob('b',!!dn['b'+day]):''}<div class="bt" ${sh?'':'style="margin-top:auto"'}><button data-sh="1" class="${sh?'':'go'}">${sh?'Quitar batido':'Añadir batido'}</button></div></article>`;
+  let ak=0,ap=0;
+  $('week').innerHTML=DN.map((n,d)=>{const m=grams(S.w,d),t=total(m,d);ak+=t[0]/7;ap+=t[1]/7;return`<div class="d"><div><h2>${n}</h2><span><b>${fmt(t[0])}</b> kcal, <b>${fmt(t[1])} g</b> P</span></div>${SL.map((k,i)=>{const q=mac(m[i]);return`<button class="row" data-go="${d}"><span>${D[S.w[k][d]].n}</span><span>${fmt(q[0])} kcal, ${fmt(q[1])} g</span></button>`}).join('')}</div>`}).join('');
+  $('avg').innerHTML=`<div><b>${fmt(ak)}</b>kcal de media al día</div><div><b>${fmt(ap)} g</b>proteína de media al día</div>`;
+  const b=shop();
+  $('list').innerHTML=Object.entries(b).map(([s,l])=>`<div><h3>${s}</h3>${l.map(([k,g])=>`<label><input type="checkbox" id="b-${k}" data-buy="${k}"${S.buy[k]?' checked':''}><span>${F[k].n}${F[k].sg?' <small>SG</small>':''}</span><b>${big(k,g)}</b></label>`).join('')}</div>`).join('');
+  $('adj').checked=S.adj;$('shk').checked=S.shk;
+  if(!$('goals').contains(document.activeElement))$('goals').innerHTML=Object.entries(TY).map(([k,n])=>`<div class="g"><span>${n}</span>${[0,1].map(i=>`<input type="number" inputmode="numeric" id="g-${k}${i}" data-g="${k}${i}" value="${S.goal[k][i]}" aria-label="${n}, ${i?'proteína':'kcal'}">`).join('')}</div>`).join('');
+}
+function shop(){const a={};for(let d=0;d<7;d++)grams(S.w,d).flat().forEach(([k,g])=>{if(g)a[k]=(a[k]||0)+g});const r={'Carne y pescado':[],'Huevos y lácteos':[],'Fruta y verdura':[],Despensa:[]};Object.keys(a).sort((x,y)=>F[x].n.localeCompare(F[y].n,'es')).forEach(k=>r[F[k].s].push([k,a[k]]));return r}
+const big=(k,g)=>{const f=F[k];if(k==='chai')return g/250+(g>250?' tazas':' taza');const w=g>=1000?(g/1000).toLocaleString('es-ES',{maximumFractionDigits:2})+' kg':fmt(g)+' g';if(f.u&&f.un!=='cda'){const n=Math.ceil(g/f.u-.01);return`${w} · ${n} ${f.un}${n>1?'s':''}`}return w};
+
+const snap=k=>{const i=SL.indexOf(k);return i<0?{}:Object.fromEntries(grams(S.w,day)[i].map(([f,g])=>[f,g]))};
+// Diálogo: elegir plato o editar gramos
+const FL={Todos:()=>1,Ave:x=>/pollo|pavo/.test(x.t),Carne:x=>/ternera|cerdo/.test(x.t),Pescado:x=>/pescado|marisco/.test(x.t),Huevo:x=>x.t==='huevo',Legumbre:x=>x.t==='legumbre',Vegetariano:x=>x.veg};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function options(){
+  const all=P[cur].map(i=>D[i]),q=norm($('q').value);
+  $('fl').innerHTML=Object.keys(FL).filter(f=>all.some(FL[f])).map(f=>`<button data-f="${f}" aria-pressed="${f===filt}">${f}</button>`).join('');
+  const r=all.filter(x=>FL[filt](x)&&norm(x.n+' '+x.ing.map(i=>F[i[0]].n).join(' ')).includes(q));
+  $('body').innerHTML=r.map(x=>{const t=mac(x.ing),on=S.w[cur].map((i,d)=>i===x.id?DN[d].toLowerCase():0).filter(Boolean);return`<button class="o" data-set="${x.id}"><b>${x.n}</b><i>${fmt(t[0])} kcal, ${fmt(t[1])} g de proteína</i><span class="s">${x.ing.map(([k,g])=>`${F[k].n} ${qty(k,g)}`).join(', ')}${on.length?`. Ya está el ${on.join(' y el ')}.`:''}</span></button>`}).join('')||'<p>Ningún plato coincide. Prueba con otro ingrediente o quita el filtro.</p>';
+}
+function editor(){
+  const i=SL.indexOf(cur),m=grams(S.w,day)[i];
+  $('body').innerHTML=`<div style="padding:14px 0">${nums(mac(m))}</div>${m.map(([k,g])=>`<label class="e"><span>${F[k].n}</span><span><input type="number" inputmode="numeric" min="0" max="2000" id="e-${k}" data-e="${k}" value="${g}"> g</span></label>`).join('')}<p class="s">Lo que cambies aquí queda fijo y no se ajusta solo.</p><button id="rst">Volver a los gramos calculados</button>`;
+}
+const refreeze=()=>{const m=done(S);if(m[cur+day]){delete m[cur+day];m[cur+day]=snap(cur)}};
+function open(k,ed){cur=k;filt='Todos';$('q').value='';$('dt').textContent=ed?D[S.w[k][day]].n:`${SN[k]} del ${DN[day].toLowerCase()}`;$('tools').hidden=ed;ed?editor():options();$('dlg').showModal();$('dlg').scrollTop=0}
+$('x').onclick=()=>$('dlg').close();$('q').oninput=options;
+$('dlg').onclick=e=>{
+  if(e.target===$('dlg'))return $('dlg').close();
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.f){filt=b.dataset.f;options()}
+  if(b.dataset.set){change(()=>{S.w[cur][day]=b.dataset.set;delete S.ov[cur+day];refreeze()});$('dlg').close()}
+  if(b.id==='rst'){change(()=>{delete S.ov[cur+day];refreeze()});editor()}
+};
+$('dlg').addEventListener('change',e=>{const k=e.target.dataset.e;if(!k)return;const v=Math.min(2000,Math.max(0,Math.round(+e.target.value||0)));change(()=>{(S.ov[cur+day]??={})[k]=v;const f=done(S)[cur+day];if(f)f[k]=v});editor()});
+document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;draw();if(v==='com')loadPdf().catch(()=>{})}};
+$('days').onclick=e=>{const d=e.target.dataset.d;if(d){day=+d;draw();$('days').children[day].focus()}};
+$('dayhead').onchange=e=>change(()=>{S.type[day]=e.target.value});
+$('meals').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{pick,ed,lk,ok,sh}=b.dataset;
+  if(ok){change(()=>{if(S.dw!==wk()){S.dw=wk();S.done={}}const i=ok+day;if(S.done[i])delete S.done[i];else S.done[i]=snap(ok)});$('meals').querySelector(`[data-ok=${ok}]`)?.focus({preventScroll:true})}
+  if(sh)change(()=>{const h=has(day);(S.sk??={})[day]=!h;if(h)delete done(S)['b'+day]});
+  if(pick)open(pick,false);if(ed)open(ed,true);if(lk)change(()=>{S.lock[lk+day]?delete S.lock[lk+day]:S.lock[lk+day]=1})};
+$('week').onclick=e=>{const b=e.target.closest('[data-go]');if(b){day=+b.dataset.go;view='dia';draw();scrollTo(0,0)}};
+$('gen').onclick=()=>change(()=>{S.done={};const old=SL.flatMap(k=>S.w[k]);S.prev=old.filter(i=>!SL.some(k=>S.w[k].some((x,d)=>x===i&&S.lock[k+d])));S.w=build();for(const k in S.ov)if(!S.lock[k])delete S.ov[k];S.buy={}});
+$('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());save()}};
+$('list').onchange=e=>{const k=e.target.dataset.buy;if(k){e.target.checked?S.buy[k]=1:delete S.buy[k];save();$('b-'+k)?.focus()}};
+$('copy').onclick=async()=>{const t=Object.entries(shop()).map(([s,l])=>s+'\n'+l.map(([k,g])=>`- ${F[k].n}${F[k].sg?' (sin gluten)':''}: ${big(k,g)}`).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(t);$('copy').textContent='Copiada'}catch(e){$('copy').textContent='No se pudo copiar'}setTimeout(()=>$('copy').textContent='Copiar lista',2000)};
+// PDF: lista de la compra y menú de la semana
+let lib;const loadPdf=()=>lib??=new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';e.onload=()=>ok(window.jspdf.jsPDF);e.onerror=()=>{lib=null;no(new Error('lib'))};document.head.append(e)});
+function makePdf(J){
+  const p=new J({unit:'mm',format:'a4'}),L=15,R=195,B=282,ink=[42,12,36],soft=[109,80,103];let y;
+  const f=(z,b,c=ink)=>{p.setFont('helvetica',b?'bold':'normal');p.setFontSize(z);p.setTextColor(...c)};
+  const head=t=>{p.setFillColor(69,18,58);p.rect(0,0,210,24,'F');f(20,1,[255,255,255]);p.text(t,L,15.5);y=34};
+  head('Lista de la compra');
+  f(9.5,0,soft);p.text('Total de la semana, en crudo y en peso comestible. SG: con certificación sin gluten o etiqueta revisada.',L,y);y+=9;
+  const top=y,W=84;let x=L;
+  const room=h=>{if(y+h<=B)return;if(x===L){x=111;y=top}else{p.addPage();head('Lista de la compra');x=L}};
+  Object.entries(shop()).forEach(([s,l])=>{if(!l.length)return;room(16);f(13,1);p.text(s,x,y);y+=2.5;
+    l.forEach(([k,g])=>{room(6.6);p.setDrawColor(230,217,227);p.line(x,y,x+W,y);p.setDrawColor(...ink);p.rect(x,y+1.4,3.6,3.6);if(S.buy[k]){p.line(x+.7,y+3.2,x+1.6,y+4.2);p.line(x+1.6,y+4.2,x+3,y+2)}
+      f(10,0);p.text(F[k].n+(F[k].sg?' (SG)':''),x+6,y+4.6);f(10,1);p.text(big(k,g),x+W,y+4.6,{align:'right'});y+=6.6});y+=7});
+  const nb=DN.filter((_,d)=>has(d)).length;
+  if(nb){room(12);f(10,0,soft);p.text(p.splitTextToSize(`Aparte, ${nb} batido${nb>1?'s':''} de proteínas (250 kcal y 60 g cada uno).`,W),x,y)}
+  p.addPage();head('Menú de la semana');
+  DN.forEach((n,d)=>{
+    const m=grams(S.w,d),t=total(m,d);
+    const rows=SL.map((k,i)=>{f(9.5,0);const q=mac(m[i]);return{k,n:D[S.w[k][d]].n,q:`${fmt(q[0])} kcal, ${fmt(q[1])} g prot.`,l:p.splitTextToSize(m[i].filter(a=>a[1]).map(([a,g])=>`${F[a].n} ${qty(a,g)}`.replace(/ (?=[\d·]|g\b|cda|ud|lata)/g,'\u00a0')).join(', '),R-L-26)}});
+    const h=5+rows.reduce((a,o)=>a+6.9+o.l.length*4.2,0);
+    if(y+h>286){p.addPage();head('Menú de la semana')}
+    p.setFillColor(255,223,61);p.rect(L,y-5.5,R-L,8,'F');f(12.5,1);p.text(n,L+2,y);f(10,1);p.text(`${fmt(t[0])} kcal, ${fmt(t[1])} g de proteína${has(d)?' con batido':''}`,R-2,y,{align:'right'});y+=8;
+    rows.forEach(o=>{f(9.5,0,soft);p.text(SN[o.k],L+2,y);f(10.5,1);p.text(o.n,L+24,y);f(9.5,0);p.text(o.q,R-2,y,{align:'right'});y+=4.5;f(9.5,0,soft);p.text(o.l,L+24,y);y+=o.l.length*4.2+2.4});
+    y+=4;
+  });
+  const N=p.getNumberOfPages();for(let i=1;i<=N;i++){p.setPage(i);f(9,0,soft);p.text(`${i} de ${N}`,R,291,{align:'right'})}
+  return p;
+}
+$('pdfd').onclick=async()=>{
+  const b=$('pdfd'),m=t=>{$('pdfm').textContent=t};b.disabled=true;m('Preparando el PDF…');
+  try{
+    const doc=makePdf(await loadPdf()),name='Menu_y_compra_semanal.pdf';
+    if(window.claude?.use){const dl=await window.claude.use('downloads');
+      if(!dl)m('Aquí no se puede descargar. Abre la app en claude.ai con tu cuenta y vuelve a intentarlo.');
+      else{await dl.save({filename:name,data:doc.output('blob')});m('PDF listo.')}
+    }else{doc.save(name);m('PDF listo.')}
+  }catch(e){m(e.message==='lib'?'No se ha podido cargar el generador de PDF. Revisa la conexión y prueba otra vez.':/unavailable|not_granted|capability/.test(e.code||'')?'Esta versión de la app de Claude no puede guardar archivos. Abre el menú en claude.ai desde el navegador y descárgalo allí.':'No se ha descargado el PDF. Pulsa de nuevo si lo quieres.')}
+  b.disabled=false;
+};
+$('adj').onchange=e=>change(()=>{S.adj=e.target.checked});$('shk').onchange=e=>change(()=>{S.shk=e.target.checked;S.sk={}});
+$('goals').onchange=e=>{const k=e.target.dataset.g,v=+e.target.value;if(k&&v>0)change(()=>{S.goal[k[0]][+k[1]]=v})};
+$('pdf').onclick=()=>{change(()=>{const f=(k,s)=>[...s].map(x=>k+x);S.w={d:f('d','1231232'),c:f('c','1232132'),m:f('m','1231313'),n:f('n','1231213')};S.ov={};S.lock={};S.buy={};S.done={};S.adj=false});view='sem';draw();scrollTo(0,0)};
+draw();
+(async()=>{
+  try{
+    const db=await window.claude?.use?.('db');if(!db)return;
+    ref=db.doc('menu/estado');
+    ref.onSnapshot(s=>{
+      if(s.exists){const d=s.data();if(d.ts>S.ts){try{const r=JSON.parse(d.json);if(valid(r)){S=r;try{localStorage.setItem(KEY,d.json)}catch(e){}draw()}}catch(e){}}}
+      if(!s.metadata?.fromCache&&!ready){ready=true;if(S.ts&&(!s.exists||s.data().ts<S.ts))push()}
+    },()=>say('Guardado solo en este navegador.'));
+  }catch(e){}
+})();
+}
+</script></body></html>
